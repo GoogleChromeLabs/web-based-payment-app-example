@@ -86,8 +86,7 @@
     selectedShippingOptionId: null,
     selectedInstrumentId: SAMPLE_INSTRUMENTS[0].id,
     error: '',
-    latestRequestId: 0,
-    pendingRequestId: 0,
+    pendingUpdateType: null,
   };
 
   function formatAmount(amount) {
@@ -113,15 +112,20 @@
     return selected.id;
   }
 
-  function createRadioOption({name, value, checked, title, meta, price, onChange}) {
+  function createRadioOption({
+    name, value, checked, disabled, title, meta, price, onChange,
+  }) {
     const label = document.createElement('label');
-    label.className = 'list-group-item' + (checked ? ' active' : '');
+    label.className = 'list-group-item' +
+        (checked ? ' active' : '') +
+        (disabled ? ' disabled' : '');
 
     const input = document.createElement('input');
     input.type = 'radio';
     input.name = name;
     input.value = value;
     input.checked = checked;
+    input.disabled = Boolean(disabled);
     input.addEventListener('change', onChange);
     label.appendChild(input);
 
@@ -162,6 +166,7 @@
     errorEl.textContent = state.error;
     errorEl.style.display = state.error ? 'block' : 'none';
 
+    const isUpdating = state.pendingUpdateType !== null;
     const addressSection = document.getElementById('shipping-address-section');
     const optionSection = document.getElementById('shipping-option-section');
     addressSection.style.display = state.requestShipping ? 'block' : 'none';
@@ -174,6 +179,7 @@
           name: 'shipping-address',
           value: entry.id,
           checked: entry.id === state.selectedAddressId,
+          disabled: isUpdating,
           title: entry.label,
           meta: entry.summary,
           onChange: () => selectAddress(entry.id),
@@ -186,6 +192,7 @@
             name: 'shipping-option',
             value: option.id,
             checked: option.id === state.selectedShippingOptionId,
+            disabled: isUpdating,
             title: option.label,
             price: formatAmount(option.amount),
             onChange: () => selectShippingOption(option.id),
@@ -193,7 +200,7 @@
       } else {
         const empty = document.createElement('div');
         empty.className = 'list-group-item text-muted';
-        empty.textContent = state.pendingRequestId ?
+        empty.textContent = isUpdating ?
             'Loading shipping options...' :
             'No shipping options available.';
         optionList.replaceChildren(empty);
@@ -214,7 +221,6 @@
         },
       })));
 
-    const isUpdating = state.pendingRequestId !== 0;
     const payBtn = document.getElementById('pay');
     payBtn.textContent = formattedTotal ? `Pay ${formattedTotal}` : 'Pay';
     payBtn.disabled = !state.client || isUpdating || Boolean(state.error) ||
@@ -240,11 +246,13 @@
   }
 
   function requestUpdate(payload) {
-    const requestId = ++state.latestRequestId;
-    state.pendingRequestId = requestId;
+    if (!state.client || state.pendingUpdateType !== null) {
+      return;
+    }
+    state.pendingUpdateType = payload.type;
     state.error = '';
     render();
-    postToServiceWorker(Object.assign({requestId}, payload));
+    postToServiceWorker(payload);
   }
 
   function selectAddress(addressId) {
@@ -285,18 +293,17 @@
       state.shippingOptions = message.shippingOptions || [];
       state.selectedShippingOptionId =
           pickSelectedShippingOptionId(state.shippingOptions);
+      state.pendingUpdateType = null;
       state.error = '';
       render();
-      if (state.requestShipping && !state.shippingOptions.length) {
+      if (state.requestShipping) {
         selectAddress(state.selectedAddressId);
       }
       return;
     }
 
-    if (message.requestId && message.requestId !== state.latestRequestId) {
-      return;
-    }
-    state.pendingRequestId = 0;
+    const updateType = state.pendingUpdateType;
+    state.pendingUpdateType = null;
 
     if (message.type === 'payment_details_updated') {
       const update = message.update;
@@ -306,8 +313,14 @@
         }
         if (Array.isArray(update.shippingOptions)) {
           state.shippingOptions = update.shippingOptions;
-          state.selectedShippingOptionId =
-              pickSelectedShippingOptionId(state.shippingOptions);
+          const preserveSelection =
+              updateType === MSG_CHANGE_SHIPPING_OPTION &&
+              state.shippingOptions.some(
+                  (option) => option.id === state.selectedShippingOptionId);
+          if (!preserveSelection) {
+            state.selectedShippingOptionId =
+                pickSelectedShippingOptionId(state.shippingOptions);
+          }
         }
         state.error = update.error ||
             formatAddressErrors(update.shippingAddressErrors);
@@ -323,7 +336,7 @@
   }
 
   function submitPayment() {
-    if (!state.client || state.pendingRequestId !== 0) {
+    if (!state.client || state.pendingUpdateType !== null) {
       return;
     }
     const response = {

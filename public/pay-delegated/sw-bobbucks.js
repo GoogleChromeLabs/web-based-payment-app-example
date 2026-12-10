@@ -132,12 +132,7 @@ self.addEventListener(PAYMENT_REQUEST_EVENT, async (e) => {
   }
 });
 
-self.addEventListener(MESSAGE_EVENT, async (e) => {
-  const event = currentPayment.paymentRequestEvent;
-  if (!event || !currentPayment.resolver || !e.data) {
-    return;
-  }
-
+async function handleMessage(e, event) {
   const message = e.data;
   const reply = (payload) => {
     if (e.source) {
@@ -147,8 +142,6 @@ self.addEventListener(MESSAGE_EVENT, async (e) => {
 
   try {
     switch (message.type) {
-      case MSG_PING:
-        return;
       case MSG_APP_WINDOW_READY:
         reply({
           type: 'payment_request',
@@ -163,16 +156,18 @@ self.addEventListener(MESSAGE_EVENT, async (e) => {
             message.shippingAddress);
         reply({
           type: 'payment_details_updated',
-          requestId: message.requestId,
           update: serializeDetailsUpdate(update),
         });
         return;
       }
       case MSG_CHANGE_SHIPPING_OPTION: {
+        // Chromium validates shippingOption against the initial request's
+        // shippingOptions rather than options returned from updateWith():
+        // https://crbug.com/595542613
+        // https://github.com/w3c/web-based-payment-handler/issues/435
         const update = await event.changeShippingOption(message.shippingOption);
         reply({
           type: 'payment_details_updated',
-          requestId: message.requestId,
           update: serializeDetailsUpdate(update),
         });
         return;
@@ -187,8 +182,16 @@ self.addEventListener(MESSAGE_EVENT, async (e) => {
   } catch (err) {
     reply({
       type: 'error',
-      requestId: message.requestId,
       message: err && err.message ? err.message : String(err),
     });
   }
+}
+
+self.addEventListener(MESSAGE_EVENT, (e) => {
+  const event = currentPayment.paymentRequestEvent;
+  if (!event || !currentPayment.resolver || !e.data ||
+      e.data.type === MSG_PING) {
+    return;
+  }
+  e.waitUntil(handleMessage(e, event));
 });
