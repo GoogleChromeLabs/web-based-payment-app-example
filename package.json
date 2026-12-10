@@ -36,6 +36,8 @@
   "overrides": {
     "lodash": "^4.18.0",
     "lodash.template": "^4.18.0",
-    "graceful-fs": "^4.2.11"
+    "graceful-fs": "^4.2.11",
+    "set-getter": "^0.1.1",
+    "json-schema": "^0.4.0"
   }
 }
