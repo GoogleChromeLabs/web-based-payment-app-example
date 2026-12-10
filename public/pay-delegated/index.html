@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>You are paying with BobBucks</title>
+
+    <!-- Bootstrap Core CSS -->
+    <link href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://code.jquery.com/jquery-3.3.1.min.js" integrity="sha256-FgpCb/KJQlLNfOu91ta32o/NMZxltwRo8QtmkMRdAu8=" crossorigin="anonymous"></script>
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/js/bootstrap.min.js"></script>
+
+    <!-- Custom Fonts -->
+    <link href="https://fonts.googleapis.com/css?family=Lato" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css?family=Catamaran:100,200,300,400,500,600,700,800,900" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css?family=Muli" rel="stylesheet">
+
+    <!-- Theme CSS -->
+    <link href="/css/new-age.min.css" rel="stylesheet">
+    <style>
+      body {
+        padding-top: 16px;
+        padding-bottom: 72px;
+      }
+      .checkout-header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        border-bottom: 1px solid #e5e5e5;
+        margin-bottom: 16px;
+        padding-bottom: 10px;
+      }
+      .checkout-header h2 {
+        font-size: 24px;
+        margin: 0;
+      }
+      .order-total {
+        font-size: 20px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .section-heading {
+        color: #555;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        margin: 14px 0 6px;
+        text-transform: uppercase;
+      }
+      .list-group {
+        margin-bottom: 12px;
+      }
+      label.list-group-item {
+        cursor: pointer;
+        display: flex;
+        align-items: flex-start;
+        font-weight: normal;
+        gap: 10px;
+        margin-bottom: -1px;
+      }
+      label.list-group-item input[type="radio"] {
+        margin-top: 3px;
+      }
+      .option-body {
+        flex: 1;
+      }
+      .option-title {
+        display: block;
+        font-weight: 600;
+      }
+      .option-meta {
+        color: #555;
+        display: block;
+        font-size: 13px;
+      }
+      .option-price {
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      #footer .container {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 8px;
+        padding-bottom: 8px;
+      }
+      #footer .container::before,
+      #footer .container::after {
+        display: none;
+      }
+      .footer-actions {
+        display: flex;
+        gap: 8px;
+      }
+      .footer-actions .btn {
+        border-radius: 4px;
+        letter-spacing: normal;
+        text-transform: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container" id="content-container">
+      <div class="checkout-header">
+        <h2>Pay with BobBucks</h2>
+        <span class="order-total" id="order-total" aria-live="polite"></span>
+      </div>
+
+      <div id="error-banner" class="alert alert-danger" role="alert" style="display: none;"></div>
+
+      <div id="shipping-address-section" style="display: none;">
+        <h3 class="section-heading">Shipping address</h3>
+        <div class="list-group" id="shipping-address-list" role="radiogroup" aria-label="Shipping address"></div>
+      </div>
+
+      <div id="shipping-option-section" style="display: none;">
+        <h3 class="section-heading">Shipping option</h3>
+        <div class="list-group" id="shipping-option-list" role="radiogroup" aria-label="Shipping option"></div>
+      </div>
+
+      <h3 class="section-heading">Payment method</h3>
+      <div class="list-group" id="payment-instrument-list" role="radiogroup" aria-label="Payment method"></div>
+
+      <div id="detailsContainer" class="collapse">
+        <pre style="white-space: pre-wrap;" id="details"></pre>
+      </div>
+    </div>
+
+    <div class="navbar navbar-default navbar-fixed-bottom" id="footer">
+      <div class="container">
+        <a class="btn btn-link" role="button" data-toggle="collapse" href="#detailsContainer">Details</a>
+        <div class="footer-actions">
+          <button id="cancel" type="button" class="btn btn-default">Cancel</button>
+          <button id="pay" type="button" class="btn btn-primary" disabled>Pay</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="text/javascript" src="payment-app.js"></script>
+  </body>
+</html>

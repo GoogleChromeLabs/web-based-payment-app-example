@@ -20,11 +20,14 @@ let app = express();
 
 // All of our paths have the Link header.
 app.use(function(req, res, next) {
+  const manifestUrl =
+      req.path === '/pay-delegated' || req.path.startsWith('/pay-delegated/') ?
+          'https://bobbucks.dev/pay-delegated/payment-manifest.json' :
+          'https://bobbucks.dev/pay/payment-manifest.json';
   res.status(200).links({
-    'payment-method-manifest':
-        'https://bobbucks.dev/pay/payment-manifest.json',
-    });
-    return next();
+    'payment-method-manifest': manifestUrl,
+  });
+  return next();
 });
 
 // Serve the payment-manifest.json file with its own mime type.

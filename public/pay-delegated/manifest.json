@@ -1,0 +1,16 @@
+{
+  "name": "Pay with BobBucks",
+  "short_name": "BobBucks",
+  "icons": [{
+    "src": "../pay/tree.png",
+    "sizes": "48x48",
+    "type": "image/png"
+  }],
+  "serviceworker": {
+    "src": "sw-bobbucks.js",
+    "use_cache": false
+  },
+  "payment": {
+    "supported_delegations": ["shippingAddress"]
+  }
+}
